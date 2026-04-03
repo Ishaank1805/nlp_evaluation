@@ -1,0 +1,6 @@
+,fluency,adequacy,terminology
+BLEU,0.559,0.571,0.405
+chrF,0.589,0.546,0.514
+TER,-0.642,-0.638,-0.484
+METEOR,0.473,0.479,0.342
+BERTScore,0.7,0.612,0.53

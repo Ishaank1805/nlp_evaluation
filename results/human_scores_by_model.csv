@@ -1,0 +1,5 @@
+model,fluency,adequacy,terminology,overall
+M2M-100,3.133,3.347,2.707,3.062
+NLLB,4.4,4.4,4.053,4.284
+OPUS-MT,2.147,2.347,2.147,2.214
+mBART-50,3.68,3.613,3.253,3.515

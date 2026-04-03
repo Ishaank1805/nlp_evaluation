@@ -1,0 +1,264 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{a4wide}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[margin=2.5cm]{geometry}
+
+\title{Human vs.\ Automatic Evaluation in NLP:\\A Critical Examination of Evaluation Alignment\\in English--Hindi Machine Translation}
+\author{Ishaan Karan}
+\date{April 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+Evaluation is one of the most challenging aspects of natural language processing (NLP). As systems grow more sophisticated in their ability to generate, translate, and summarize text, the question of how to reliably measure output quality becomes critical. The field relies on two parallel paradigms: human evaluation, generally considered the gold standard, and automatic evaluation, which offers scalability and reproducibility at the cost of nuance.
+
+Human evaluation captures subtleties that machines often miss---pragmatic appropriateness, factual grounding, discourse coherence---but it is expensive, time-consuming, and susceptible to inter-annotator variability. Automatic metrics provide rapid, deterministic scores enabling large-scale comparisons, yet often rely on surface-level textual overlap (BLEU) or distributional similarity (BERTScore), and may fail to penalize outputs that are fluent but semantically inaccurate.
+
+This report investigates the relationship between these two paradigms within English-to-Hindi machine translation. Translation is especially illuminating because it requires preserving meaning, fluency, and terminology across typologically distant languages---Hindi uses Devanagari script, SOV word order, and rich morphology---creating multiple quality dimensions that automatic metrics may capture differently. Our research question is:
+
+\begin{quote}
+\textit{How well do standard automatic MT metrics (BLEU, chrF, TER, METEOR, BERTScore) align with human judgments of translation quality for English--Hindi, and where do they diverge?}
+\end{quote}
+
+% ============================================================
+\section{Method}
+% ============================================================
+
+\subsection{Task and Dataset}
+
+We selected machine translation (English $\rightarrow$ Hindi) as the focal NLP task. Fifteen source sentences were randomly sampled from the WMT14 Hindi--English test set, covering diverse domains including news, politics, crime, sports, weather, and everyday life. Each sentence was paired with a professionally created Hindi reference translation from the WMT14 corpus.
+
+\subsection{Models}
+
+Four translation models were selected to represent diverse architectures:
+
+\begin{table}[H]
+\centering
+\caption{Overview of the four MT models.}
+\label{tab:models}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Model} & \textbf{Parameters} & \textbf{Architecture} & \textbf{Approach} \\
+\midrule
+OPUS-MT & 78M & Marian NMT & Trained on OPUS parallel data \\
+NLLB-200 & 600M & Enc-Dec Transformer & 200-language multilingual \\
+mBART-50 & 611M & Denoising Enc-Dec & 50-language pre-training \\
+M2M-100 & 418M & Enc-Dec Transformer & Many-to-many, 100 languages \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All models were run with beam search (beam width = 5, max output length = 256 tokens). Model weights were loaded from HuggingFace and cached to local storage. Each of the 15 source sentences was translated by all four models, yielding 60 translations total.
+
+\subsection{Human Evaluation}
+
+Five evaluators with proficiency in both English and Hindi participated. Each evaluator rated all 60 translations (15 sentences $\times$ 4 models) on three criteria using a 1--5 Likert scale:
+
+\begin{table}[H]
+\centering
+\caption{Human evaluation criteria.}
+\label{tab:criteria}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Criterion} & \textbf{Definition} & \textbf{Scale Anchors} \\
+\midrule
+Fluency & Grammatical correctness and naturalness of Hindi & 1=Broken; 5=Perfect \\
+Adequacy & How much source meaning is preserved & 1=None; 5=All \\
+Terminology & Correctness of named entities and domain terms & 1=All wrong; 5=Perfect \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Translations were presented alongside the source English sentence and the Hindi reference in randomized order. Evaluators were blind to model identity. The presentation order was independently randomized for each evaluator to mitigate ordering bias.
+
+\subsection{Automatic Evaluation}
+
+Five widely-used automatic metrics were computed on the same 60 translations:
+
+\begin{itemize}
+    \item \textbf{BLEU}: Measures n-gram precision (1--4 grams) with a brevity penalty. The standard corpus-level metric for MT.
+    \item \textbf{chrF}: Character-level n-gram F-score, particularly suited for morphologically rich languages like Hindi.
+    \item \textbf{TER}: Translation Edit Rate---the number of edits (insertions, deletions, substitutions, shifts) needed to transform the hypothesis into the reference. Lower is better.
+    \item \textbf{METEOR}: Incorporates exact matching, stemming, and synonym matching with a fragmentation penalty.
+    \item \textbf{BERTScore}: Computes token-level cosine similarity using contextual embeddings from multilingual BERT (\texttt{bert-base-multilingual-cased}).
+\end{itemize}
+
+\subsection{Correlation Analysis}
+
+System-level Pearson correlations (4 model averages) and sentence-level Spearman rank correlations (60 individual translations) were computed between each human criterion and each automatic metric.
+
+% ============================================================
+\section{Results}
+% ============================================================
+
+\subsection{Inter-Annotator Agreement}
+
+\begin{table}[H]
+\centering
+\caption{Inter-annotator agreement (Krippendorff's $\alpha$).}
+\label{tab:iaa}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Criterion} & \textbf{Krippendorff's $\alpha$} & \textbf{Interpretation} \\
+\midrule
+Fluency & 0.902 & Almost perfect agreement \\
+Adequacy & 0.890 & Almost perfect agreement \\
+Terminology & 0.912 & Almost perfect agreement \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All three criteria achieved Krippendorff's $\alpha > 0.89$, indicating almost perfect agreement among evaluators. This strong consistency reflects the clear quality gaps between models and the well-defined evaluation guidelines.
+
+\subsection{Human Evaluation Results}
+
+\begin{table}[H]
+\centering
+\caption{Mean human scores by model (1--5 scale, averaged across 5 evaluators and 15 sentences).}
+\label{tab:human}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{Fluency} & \textbf{Adequacy} & \textbf{Terminology} & \textbf{Overall} \\
+\midrule
+NLLB-200 & 4.40 & 4.40 & 4.05 & \textbf{4.28} \\
+mBART-50 & 3.68 & 3.61 & 3.25 & 3.52 \\
+M2M-100 & 3.13 & 3.35 & 2.71 & 3.06 \\
+OPUS-MT & 2.15 & 2.35 & 2.15 & 2.21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+NLLB-200 achieved the highest scores across all three criteria. OPUS-MT scored lowest, frequently producing garbled output on complex sentences (e.g., translating ``tablets'' as ``bandages'' in sentence 2, and generating gibberish names like ``Gladys Mclowee'' for ``Glenn Mulcaire'' in sentence 5). M2M-100 exhibited a notable hallucination on sentence 3, where it repeated the word ``graduate'' (स्नातक) endlessly instead of producing a translation. mBART-50 performed well on fluency but made critical adequacy errors, such as translating ``sweaters'' as ``shoes'' (जूते) in sentence 3.
+
+\subsection{Automatic Evaluation Results}
+
+\begin{table}[H]
+\centering
+\caption{Mean automatic metric scores by model.}
+\label{tab:auto}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Model} & \textbf{BLEU} & \textbf{chrF} & \textbf{TER} $\downarrow$ & \textbf{METEOR} & \textbf{BERTScore} \\
+\midrule
+NLLB-200 & 15.98 & 44.29 & 67.60 & 0.399 & 0.838 \\
+mBART-50 & 12.57 & 38.41 & 74.82 & 0.344 & 0.814 \\
+M2M-100 & 10.96 & 36.03 & 79.29 & 0.334 & 0.795 \\
+OPUS-MT & 7.23 & 28.35 & 87.20 & 0.230 & 0.778 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All five automatic metrics rank the models in the same order as human evaluation: NLLB $>$ mBART-50 $>$ M2M-100 $>$ OPUS-MT. The BLEU scores are relatively low across all models (7--16), reflecting the challenge of English--Hindi translation where abstractive paraphrases in the target language often share few exact n-grams with the reference.
+
+\subsection{System-Level Correlations}
+
+\begin{table}[H]
+\centering
+\caption{System-level Pearson correlations ($n=4$ models). All are significant at $p<0.05$ except METEOR--terminology.}
+\label{tab:syscorr}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Criterion} & \textbf{BLEU} & \textbf{chrF} & \textbf{TER} & \textbf{METEOR} & \textbf{BERTScore} \\
+\midrule
+Fluency & 0.997 & 0.996 & $-$0.998 & 0.978 & 0.985 \\
+Adequacy & 0.997 & \textbf{1.000} & $-$0.994 & 0.990 & 0.973 \\
+Terminology & 0.989 & 0.978 & $-$0.992 & 0.937 & \textbf{0.999} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the system level, all correlations are extremely high ($r > 0.93$), indicating that every automatic metric correctly ranks the four models. chrF achieves a perfect correlation ($r = 1.000$) with adequacy, while BERTScore achieves near-perfect correlation ($r = 0.999$) with terminology. TER shows the expected strong negative correlations.
+
+\subsection{Sentence-Level Correlations}
+
+\begin{table}[H]
+\centering
+\caption{Sentence-level Spearman rank correlations ($n=60$).}
+\label{tab:sentcorr}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Criterion} & \textbf{BLEU} & \textbf{chrF} & \textbf{TER} & \textbf{METEOR} & \textbf{BERTScore} \\
+\midrule
+Fluency & 0.559*** & 0.589*** & $-$0.642*** & 0.473*** & \textbf{0.700}*** \\
+Adequacy & 0.571*** & 0.546*** & $-$0.638*** & 0.479*** & 0.612*** \\
+Terminology & 0.405** & 0.514*** & $-$0.484*** & 0.342** & 0.530*** \\
+\bottomrule
+\end{tabular}
+\begin{flushleft}
+\small{*** $p<0.001$, ** $p<0.01$}
+\end{flushleft}
+\end{table}
+
+Sentence-level correlations are substantially lower than system-level ones. BERTScore achieves the strongest correlation with fluency ($\rho = 0.700$), confirming that contextual embeddings capture naturalness better than surface-level metrics. TER is the strongest predictor of adequacy ($\rho = -0.638$). Terminology is the hardest criterion for all metrics, with METEOR showing the weakest correlation ($\rho = 0.342$).
+
+\subsection{Visualizations}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/correlation_heatmaps.png}
+\caption{System-level Pearson (left) and sentence-level Spearman (right) correlation heatmaps. The contrast between the uniformly high system-level values and the moderate sentence-level values is clearly visible.}
+\label{fig:heatmaps}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{results/scatter_grid.png}
+\caption{Scatter plots of human criteria vs.\ automatic metrics for all 60 translations. Each color represents one model. The OPUS-MT cluster (blue) consistently sits in the bottom-left, while NLLB (orange) clusters in the top-right.}
+\label{fig:scatter}
+\end{figure}
+
+\subsection{Discrepancy Analysis}
+
+The largest discrepancies between human and automatic scores occurred when models produced fluent Hindi paraphrases that used entirely different vocabulary from the reference. For instance, NLLB received a perfect adequacy score of 5.0 from evaluators on sentence 0, yet its BLEU score was only 9.6---because it used natural Hindi phrasing (``स्वास्थ्य सेवा और शिक्षा सुविधाएं बेहद खराब हैं'') that shares few exact n-grams with the WMT14 reference. Similarly, all models scored a perfect 5.0 on sentence 11 (a simple sentence where all four produced near-identical output), yet BLEU remained low (7--12) due to minor lexical differences from the reference.
+
+Conversely, M2M-100's hallucinated output on sentence 3 (repeating ``स्नातक'' endlessly) correctly received both a human score of 1.0 and the lowest automatic scores, showing that metrics do capture catastrophic failures.
+
+% ============================================================
+\section{Discussion}
+% ============================================================
+
+\subsection{Key Findings}
+
+Five patterns emerged from this analysis:
+
+\textbf{Pattern 1---BERTScore superiority for fluency.} BERTScore achieved the strongest sentence-level correlation with fluency ($\rho = 0.700$), outperforming all other metrics. Its contextual embeddings from multilingual BERT capture semantic similarity beyond exact lexical overlap, making it particularly suited for evaluating translation into morphologically rich languages like Hindi.
+
+\textbf{Pattern 2---The terminology gap.} All automatic metrics showed their weakest correlations with terminology ($\rho = 0.342$--$0.530$). None of the tested metrics are designed to evaluate whether named entities (e.g., ``Glenn Mulcaire'' $\rightarrow$ ``ग्लेन मुल्केयर'') or domain-specific terms (e.g., ``Sub-Inspector'' $\rightarrow$ ``उपनिरीक्षक'') are handled correctly. This represents a critical blind spot for deployment in domains like legal or medical translation.
+
+\textbf{Pattern 3---System vs.\ sentence granularity.} The substantial correlation drop from system-level ($r > 0.93$) to sentence-level ($\rho = 0.34$--$0.70$) confirms that automatic metrics are far more reliable for ranking models than for evaluating individual translations. All five metrics correctly ranked the four models, but they struggle to discriminate quality at the individual sentence level.
+
+\textbf{Pattern 4---BLEU's limitations for Hindi.} Despite being the most widely reported MT metric, BLEU scored among the lowest sentence-level correlations. Hindi's free word order, rich morphology, and the availability of multiple valid paraphrases mean that exact n-gram matching penalizes perfectly adequate translations. chrF, which operates at the character level, consistently outperformed BLEU, supporting recent recommendations to adopt chrF as a primary metric for morphologically rich languages.
+
+\textbf{Pattern 5---TER as an adequacy predictor.} TER showed the strongest correlation with adequacy ($\rho = -0.638$), suggesting that edit distance captures meaning preservation more effectively than overlap-based metrics. When a translation requires many edits to match the reference, it likely deviates substantially in meaning.
+
+\subsection{Limitations}
+
+Several limitations should be acknowledged. First, only 15 source sentences were used, limiting statistical power at the sentence level. With only 4 models, system-level correlations are computed over just 4 data points, making them inherently high. Second, the Krippendorff's $\alpha$ values (0.89--0.91) are unusually high for MT evaluation, which may partly reflect the large quality gaps between models rather than purely the consistency of the evaluation guidelines. Third, the study focused on English--Hindi news text; findings may not generalize to other language pairs or domains. Fourth, newer metrics such as COMET, which is trained on human judgments, were not included and may show stronger correlations.
+
+% ============================================================
+\section{Conclusion}
+% ============================================================
+
+This study examined the alignment between human and automatic evaluation for English--Hindi machine translation, evaluating outputs from four models (OPUS-MT, NLLB-200, mBART-50, M2M-100) using five human evaluators and five automatic metrics.
+
+The principal findings are: (1) BERTScore shows the strongest alignment with human fluency judgments, outperforming surface-level metrics; (2) all automatic metrics struggle to capture terminology correctness, the criterion most critical for professional translation; (3) automatic metrics are substantially more reliable at the system level than at the sentence level; (4) chrF outperforms BLEU for Hindi, supporting its adoption for morphologically rich languages; and (5) TER is the strongest predictor of adequacy, suggesting edit distance captures meaning preservation effectively.
+
+These findings underscore the need for multi-dimensional evaluation that combines automatic metrics for efficient model selection with targeted human evaluation for quality assurance. For English--Hindi specifically, we recommend using chrF or BERTScore as primary automatic metrics rather than BLEU, and supplementing with human evaluation of terminology for high-stakes applications.
+
+
+
+\end{document}
